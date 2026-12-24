@@ -1,5 +1,7 @@
 # TimeMachine
 
+[Launch TimeMachine ↗](https://aangell1.github.io/angell-labs/#time-machine)
+
 Start with $10,000. Pick your allocation and step through real market history one year at a time.
 
 Open index.html in a recent browser. No install, server or network access is required.
