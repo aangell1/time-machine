@@ -338,7 +338,7 @@ const historyData = {
     "2023": [26.06, 3.88, 5.28, 13.26],
     "2024": [24.88, -1.64, 5.18, 25.96]
 };
-root.innerHTML = grid(select('year', 'Start in', Object.keys(historyData).map(Number), 2000) + range('stock', 'S&P 500 %', 0, 100, 60, 5) + range('bond', '10-year Treasury %', 0, 100, 25, 5) + range('gold', 'Gold %', 0, 100, 10, 5) + '<p id="cash"></p>' + btn('next', 'Advance one year →', 'hot') + ' ' + btn('again', 'Restart'), '<div id="board"></div>');
+root.innerHTML = grid(select('year', 'Start in', Object.keys(historyData).map(Number), 2000) + range('stock', 'S&P 500 %', 0, 100, 60, 5) + range('bond', '10-year Treasury %', 0, 100, 25, 5) + range('gold', 'Gold %', 0, 100, 10, 5) + '<p id="cash"></p>' + btn('next', 'Advance one year →', 'hot') + ' ' + btn('again', 'Restart'), '<div id="board"></div><details><summary>Reveal historical ten-year outcomes</summary><div id="windows"></div></details>');
 let year, me, spy, rows;
 
 function reset() {
@@ -354,10 +354,29 @@ function weights() {
     return [w[0], w[1], 100 - w.reduce((s, x) => s + x), w[2]]
 }
 
+// ENGINE START
+function rolling(data,w,years){
+    const result=[];
+    for(const start of Object.keys(data).map(Number)){
+        let end=10000;
+        for(let t=start;t<start+years;t++){
+            if(!data[t]) break;
+            end*=1+w.reduce((sum,x,i)=>sum+x*data[t][i],0)/10000;
+            if(t===start+years-1) result.push({start,end});
+        }
+    }
+    return result.sort((a,b)=>a.end-b.end);
+}
+// ENGINE END
 function show() {
     const cash = weights()[2];
     $('cash').textContent = cash < 0 ? 'Overallocated by ' + (-cash) + '%' : cash + '% in Treasury bills';
     $('next').disabled = cash < 0 || year > 2024;
+    const runs = rolling(historyData,weights(),10);
+    put('windows',cash<0?'Fix the allocation first.':
+        '<p>Rebalance to your current weights every year across '+runs.length+' overlapping periods from 1970 to 2024. Starting value is $10,000.</p>'+
+        metrics([['Worst',money(runs[0].end)],['Median',money((runs[22].end+runs[23].end)/2)],['Best',money(runs.at(-1).end)]])+
+        '<p>Lowest ending balance began in '+runs[0].start+'. Highest began in '+runs.at(-1).start+'.</p>');
     let peak = 0,
         dd = 0;
     for (const n of me) {
